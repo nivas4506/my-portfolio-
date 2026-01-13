@@ -221,3 +221,17 @@ This project is open source and available under the [MIT License](LICENSE).
 ---
 
 **Created with ❤️ using Three.js and modern web technologies**
+
+# 1. Navigate to the portfolio directory
+cd c:\Users\A\Downloads\my-portfolio--main\my-portfolio--main
+
+# 2. Start the local server (choose ONE of these options):
+
+# Option A: Using http-server (recommended - auto-opens browser)
+npx -y http-server -p 8080 -o
+
+# Option B: Using serve
+npx -y serve .
+
+# Option C: Using live-server (with auto-reload on file changes)
+npx -y live-server --port=8080

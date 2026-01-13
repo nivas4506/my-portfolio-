@@ -308,54 +308,86 @@ class Portfolio3D {
             this.renderers.set(`project-${index}`, renderer);
             this.cameras.set(`project-${index}`, camera);
 
-            // Different geometry for each project
-            let geometry, material, mesh;
+            let mesh;
 
-            switch (index) {
-                case 0: // E-commerce
-                    geometry = new THREE.BoxGeometry(3, 3, 3);
-                    material = new THREE.MeshPhongMaterial({
-                        color: 0x0ea5e9,
-                        transparent: true,
-                        opacity: 0.8
-                    });
-                    mesh = new THREE.Mesh(geometry, material);
-                    break;
+            if (index === 0) {
+                // Calculator (Phone)
+                const geometry = new THREE.BoxGeometry(2, 4, 0.2);
+                const material = new THREE.MeshPhongMaterial({
+                    color: 0x1e1e1e,
+                    transparent: true,
+                    opacity: 0.9,
+                    shininess: 100
+                });
+                mesh = new THREE.Mesh(geometry, material);
 
-                case 1: // NLC Echo Music App
-                    geometry = new THREE.SphereGeometry(2, 16, 16);
-                    material = new THREE.MeshPhongMaterial({
-                        color: 0x8b5cf6,
-                        transparent: true,
-                        opacity: 0.8
-                    });
-                    mesh = new THREE.Mesh(geometry, material);
-                    break;
+                const screenGeometry = new THREE.PlaneGeometry(1.8, 3.5);
+                const screenMaterial = new THREE.MeshBasicMaterial({ color: 0x0ea5e9 });
+                const screen = new THREE.Mesh(screenGeometry, screenMaterial);
+                screen.position.z = 0.11;
+                mesh.add(screen);
+            } else if (index === 1) {
+                // Clock (Cylinder)
+                const geometry = new THREE.CylinderGeometry(2, 2, 0.2, 32);
+                const material = new THREE.MeshPhongMaterial({ color: 0xffffff, shininess: 50 });
+                mesh = new THREE.Mesh(geometry, material);
+                mesh.rotation.x = Math.PI / 2;
 
-                case 2: // AI Chat
-                    geometry = new THREE.ConeGeometry(2, 3, 8);
-                    material = new THREE.MeshPhongMaterial({
-                        color: 0x10b981,
-                        transparent: true,
-                        opacity: 0.8
-                    });
-                    mesh = new THREE.Mesh(geometry, material);
-                    break;
+                const rim = new THREE.Mesh(
+                    new THREE.TorusGeometry(2, 0.1, 16, 100),
+                    new THREE.MeshBasicMaterial({ color: 0x333333 })
+                );
+                mesh.add(rim);
 
-                case 3: // Nutrition Analyzer
-                    geometry = new THREE.OctahedronGeometry(2.5);
-                    material = new THREE.MeshPhongMaterial({
-                        color: 0xf59e0b,
-                        transparent: true,
-                        opacity: 0.8
-                    });
-                    mesh = new THREE.Mesh(geometry, material);
-                    break;
+                // Hands
+                const hourHand = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1, 0.05), new THREE.MeshBasicMaterial({ color: 0x000000 }));
+                hourHand.position.set(0, 0.5, 0.15);
+                mesh.add(hourHand);
+
+                const minHand = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.5, 0.05), new THREE.MeshBasicMaterial({ color: 0x000000 }));
+                minHand.position.set(0.5, 0, 0.15);
+                minHand.rotation.z = -Math.PI / 2;
+                mesh.add(minHand);
+            } else {
+                // Jelly AI (Abstract Organic Shape)
+                const geometry = new THREE.IcosahedronGeometry(1.5, 1);
+                const material = new THREE.MeshPhongMaterial({
+                    color: 0xff1493, // Deep Pink
+                    transparent: true,
+                    opacity: 0.6,
+                    shininess: 100,
+                    flatShading: true
+                });
+                mesh = new THREE.Mesh(geometry, material);
+
+                // Add inner core
+                const core = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.8, 16, 16),
+                    new THREE.MeshBasicMaterial({ color: 0xff69b4, wireframe: true })
+                );
+                mesh.add(core);
+
+                // Add orbiting particles
+                for (let i = 0; i < 8; i++) {
+                    const particle = new THREE.Mesh(
+                        new THREE.BoxGeometry(0.2, 0.2, 0.2),
+                        new THREE.MeshBasicMaterial({ color: 0x0ea5e9 })
+                    );
+                    const angle = (i / 8) * Math.PI * 2;
+                    particle.position.set(
+                        Math.cos(angle) * 2.5,
+                        Math.sin(angle) * 2.5,
+                        0
+                    );
+                    // Add custom animation property
+                    particle.userData = { angle: angle, speed: 0.02 + Math.random() * 0.02 };
+                    mesh.add(particle);
+                }
             }
 
             scene.add(mesh);
 
-            // Add lighting
+            // Lighting
             const ambientLight = new THREE.AmbientLight(0x404040, 0.6);
             scene.add(ambientLight);
 
@@ -363,12 +395,12 @@ class Portfolio3D {
             pointLight.position.set(10, 10, 10);
             scene.add(pointLight);
 
-            camera.position.z = 5;
+            camera.position.z = 6;
 
             this.scenes.get(`project-${index}`).userData = {
                 mesh,
-                rotationSpeed: 0.01,
-                floatAmplitude: 0.5
+                rotationSpeed: 0.005,
+                floatAmplitude: 0.2
             };
         });
     }
@@ -718,6 +750,19 @@ class Portfolio3D {
                 mesh.rotation.x += rotationSpeed;
                 mesh.rotation.y += rotationSpeed;
                 mesh.position.y = Math.sin(Date.now() * 0.001) * floatAmplitude;
+
+                // Extra animation for Jelly AI (index 2)
+                if (key === 'project-2') {
+                    mesh.children.forEach(child => {
+                        if (child.userData && child.userData.angle !== undefined) {
+                            child.userData.angle += child.userData.speed;
+                            child.position.x = Math.cos(child.userData.angle) * 2.5;
+                            child.position.y = Math.sin(child.userData.angle) * 2.5;
+                            child.rotation.x += 0.05;
+                            child.rotation.y += 0.05;
+                        }
+                    });
+                }
             }
         });
 

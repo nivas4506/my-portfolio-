@@ -39,10 +39,21 @@ class Portfolio3D {
 
     init() {
         this.setupNavigation();
-        this.initHeroScene();
-        this.initAboutScene();
-        this.initProjectScenes();
-        this.initSkillsAnimations();
+
+        if (this.isMobile) {
+            this.showFallbackUI();
+        } else {
+            try {
+                this.initHeroScene();
+                this.initAboutScene();
+                this.initProjectScenes();
+                this.initSkillsAnimations();
+            } catch (error) {
+                console.warn('3D initialization failed, using fallback UI:', error);
+                this.showFallbackUI();
+            }
+        }
+
         this.initContactForm();
         this.initFooterEffects();
         this.setupScrollAnimations();
@@ -50,6 +61,18 @@ class Portfolio3D {
 
         // Start animation loop
         this.animate();
+    }
+
+    showFallbackUI() {
+        const hero3dBg = document.getElementById('hero-3d-bg');
+        if (hero3dBg) {
+            hero3dBg.classList.add('disabled');
+        }
+
+        const fallbackBg = document.getElementById('hero-fallback-bg');
+        if (fallbackBg) {
+            fallbackBg.classList.add('active');
+        }
     }
 
     // Navigation functionality
@@ -90,87 +113,92 @@ class Portfolio3D {
     // Hero Section 3D Background
     initHeroScene() {
         const container = document.getElementById('hero-3d-bg');
-        if (!container) return;
+        if (!container || this.isMobile) return;
 
-        const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(
-            75,
-            container.clientWidth / container.clientHeight,
-            0.1,
-            1000
-        );
+        try {
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(
+                75,
+                container.clientWidth / container.clientHeight,
+                0.1,
+                1000
+            );
 
-        const renderer = new THREE.WebGLRenderer({
-            antialias: true,
-            alpha: true
-        });
-        renderer.setSize(container.clientWidth, container.clientHeight);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-        container.appendChild(renderer.domElement);
+            const renderer = new THREE.WebGLRenderer({
+                antialias: true,
+                alpha: true
+            });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(renderer.domElement);
 
-        // Store references
-        this.scenes.set('hero', scene);
-        this.renderers.set('hero', renderer);
-        this.cameras.set('hero', camera);
+            // Store references
+            this.scenes.set('hero', scene);
+            this.renderers.set('hero', renderer);
+            this.cameras.set('hero', camera);
 
-        // Create animated background geometry
-        const geometry = new THREE.TorusKnotGeometry(10, 3, 100, 16);
-        const material = new THREE.MeshPhongMaterial({
-            color: 0x0ea5e9,
-            wireframe: true,
-            transparent: true,
-            opacity: 0.3
-        });
+            // Create animated background geometry
+            const geometry = new THREE.TorusKnotGeometry(10, 3, 100, 16);
+            const material = new THREE.MeshPhongMaterial({
+                color: 0x0ea5e9,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.3
+            });
 
-        const torusKnot = new THREE.Mesh(geometry, material);
-        scene.add(torusKnot);
+            const torusKnot = new THREE.Mesh(geometry, material);
+            scene.add(torusKnot);
 
-        // Add floating particles with device-optimized count
-        const particlesGeometry = new THREE.BufferGeometry();
-        let particlesCount;
-        switch (this.deviceSettings.quality) {
-            case 'low': particlesCount = 30; break;
-            case 'medium': particlesCount = 60; break;
-            default: particlesCount = 100; break;
+            // Add floating particles with device-optimized count
+            const particlesGeometry = new THREE.BufferGeometry();
+            let particlesCount;
+            switch (this.deviceSettings.quality) {
+                case 'low': particlesCount = 30; break;
+                case 'medium': particlesCount = 60; break;
+                default: particlesCount = 100; break;
+            }
+            const positions = new Float32Array(particlesCount * 3);
+
+            for (let i = 0; i < particlesCount * 3; i++) {
+                positions[i] = (Math.random() - 0.5) * 50;
+            }
+
+            particlesGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+            const particlesMaterial = new THREE.PointsMaterial({
+                color: 0x38bdf8,
+                size: 0.5,
+                transparent: true,
+                opacity: 0.6
+            });
+
+            const particles = new THREE.Points(particlesGeometry, particlesMaterial);
+            scene.add(particles);
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0x404040, 0.6);
+            scene.add(ambientLight);
+
+            const pointLight = new THREE.PointLight(0x0ea5e9, 1, 100);
+            pointLight.position.set(10, 10, 10);
+            scene.add(pointLight);
+
+            // Position camera
+            camera.position.z = 30;
+
+            // Animation variables
+            this.heroAnimation = {
+                torusKnot,
+                particles,
+                time: 0
+            };
+
+            // Mouse interaction
+            this.setupHeroInteraction(container, camera, torusKnot);
+        } catch (error) {
+            console.warn('Failed to initialize hero scene:', error);
+            this.showFallbackUI();
         }
-        const positions = new Float32Array(particlesCount * 3);
-
-        for (let i = 0; i < particlesCount * 3; i++) {
-            positions[i] = (Math.random() - 0.5) * 50;
-        }
-
-        particlesGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-
-        const particlesMaterial = new THREE.PointsMaterial({
-            color: 0x38bdf8,
-            size: 0.5,
-            transparent: true,
-            opacity: 0.6
-        });
-
-        const particles = new THREE.Points(particlesGeometry, particlesMaterial);
-        scene.add(particles);
-
-        // Lighting
-        const ambientLight = new THREE.AmbientLight(0x404040, 0.6);
-        scene.add(ambientLight);
-
-        const pointLight = new THREE.PointLight(0x0ea5e9, 1, 100);
-        pointLight.position.set(10, 10, 10);
-        scene.add(pointLight);
-
-        // Position camera
-        camera.position.z = 30;
-
-        // Animation variables
-        this.heroAnimation = {
-            torusKnot,
-            particles,
-            time: 0
-        };
-
-        // Mouse interaction
-        this.setupHeroInteraction(container, camera, torusKnot);
     }
 
     setupHeroInteraction(container, camera, torusKnot) {
